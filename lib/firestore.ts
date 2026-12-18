@@ -3440,6 +3440,144 @@ export async function sweepOrphanTickets(
   return result;
 }
 
+// ─── Data Maintenance — 참여자 데이터 정리 ────────────────────────────────
+//
+// 탈퇴한 회원 ID가 모임(circles.members)과 자리(events.participants)에 남아
+// 있으면 인원수가 실제보다 많아 보이고 참여자 목록에 "탈퇴한 회원"이 뜬다.
+// 앱 어드민 '도구' 탭에 있던 기능을 2026-12-18 웹으로 옮겼다. 원래는 Cloud
+// Function cleanupOrphanedParticipantsManual을 불렀는데, 그 함수는 2026-03-30
+// (bloomagain-korea 12cb817)에 지워졌고 — 탈퇴 시 cleanupUserData가 cascade하고
+// getCircleMembers가 읽을 때 걸러낸다 — 그래서 여기서는 다른 스윕처럼 어드민
+// 권한으로 Firestore를 직접 훑는다(circles·events 쓰기는 isAdmin() 룰).
+//
+// 탈퇴 판정은 sweepOrphanTickets와 같다: users 문서가 없거나 isDeleted가 true.
+
+export interface OrphanParticipantSweepResult {
+  /** 훑은 모임+자리 문서 수. */
+  scanned: number;
+  /** 탈퇴 ID가 들어 있던 문서 수. */
+  orphans: number;
+  /** 실제로 고친 문서 수 (dry-run이면 0). */
+  deleted: number;
+  errors: number;
+  /** 빠진 ID 수 합계. */
+  removedIds: number;
+  sample: Array<{
+    /** 문서 경로의 id — SweepSection이 공용으로 쓰는 키. */
+    uid: string;
+    kind: 'circle' | 'event';
+    name?: string;
+    removed: number;
+    createdAt?: Date | null;
+  }>;
+  elapsedMs: number;
+}
+
+export async function sweepOrphanParticipants(
+  options: SweepOptions
+): Promise<OrphanParticipantSweepResult> {
+  const { dryRun, maxScan = 0, sampleSize = 10 } = options;
+  const started = Date.now();
+
+  const validCache = new Map<string, boolean>(); // uid → 유효 회원인가
+  const isValidUser = async (uid: string) => {
+    if (!validCache.has(uid)) {
+      const userSnap = await getDoc(doc(db, 'users', uid));
+      validCache.set(uid, userSnap.exists() && userSnap.data()?.isDeleted !== true);
+    }
+    return validCache.get(uid) as boolean;
+  };
+
+  const sample: OrphanParticipantSweepResult['sample'] = [];
+  const result: OrphanParticipantSweepResult = {
+    scanned: 0,
+    orphans: 0,
+    deleted: 0,
+    errors: 0,
+    removedIds: 0,
+    sample,
+    elapsedMs: 0,
+  };
+
+  let pendingBatch = writeBatch(db);
+  let pendingCount = 0;
+  const flushBatch = async () => {
+    if (pendingCount === 0) return;
+    try {
+      await pendingBatch.commit();
+      result.deleted += pendingCount;
+    } catch (err) {
+      console.error('[sweepOrphanParticipants] batch commit failed', err);
+      result.errors += pendingCount;
+    }
+    pendingBatch = writeBatch(db);
+    pendingCount = 0;
+  };
+
+  const targets: Array<{
+    kind: 'circle' | 'event';
+    coll: string;
+    listField: 'members' | 'participants';
+    countField: 'memberCount' | 'participantCount';
+  }> = [
+    { kind: 'circle', coll: 'circles', listField: 'members', countField: 'memberCount' },
+    { kind: 'event', coll: 'events', listField: 'participants', countField: 'participantCount' },
+  ];
+
+  outer: for (const t of targets) {
+    const snap = await getDocs(collection(db, t.coll));
+    for (const d of snap.docs) {
+      if (maxScan > 0 && result.scanned >= maxScan) break outer;
+      result.scanned += 1;
+      try {
+        const data = d.data() as Record<string, unknown>;
+        const raw = data[t.listField];
+        if (!Array.isArray(raw) || raw.length === 0) continue;
+        const ids = raw.filter((x): x is string => typeof x === 'string');
+        const kept: string[] = [];
+        for (const uid of ids) {
+          if (await isValidUser(uid)) kept.push(uid);
+        }
+        const removed = ids.length - kept.length;
+        if (removed === 0) continue;
+
+        result.orphans += 1;
+        result.removedIds += removed;
+        if (sample.length < sampleSize) {
+          const createdAtRaw = data.createdAt as Timestamp | undefined;
+          sample.push({
+            uid: d.id,
+            kind: t.kind,
+            name: typeof data.name === 'string' ? data.name : typeof data.title === 'string' ? data.title : undefined,
+            removed,
+            createdAt: createdAtRaw ? createdAtRaw.toDate() : null,
+          });
+        }
+
+        if (!dryRun) {
+          pendingBatch.update(d.ref, {
+            [t.listField]: kept,
+            [t.countField]: kept.length,
+            updatedAt: Timestamp.now(),
+          });
+          pendingCount += 1;
+          if (pendingCount >= 400) await flushBatch();
+        }
+      } catch (err) {
+        result.errors += 1;
+        console.error('[sweepOrphanParticipants] error on doc', d.ref.path, err);
+      }
+    }
+  }
+
+  if (!dryRun) {
+    await flushBatch();
+  }
+
+  result.elapsedMs = Date.now() - started;
+  return result;
+}
+
 /**
  * Same pattern as sweepOrphanPosts but for `circles/{cid}/posts` whose parent
  * circle doc no longer exists. Going forward, deleteCircle() above cascades

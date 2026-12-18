@@ -20,6 +20,7 @@ import {
   sweepOrphanPosts,
   sweepOrphanCirclePosts,
   sweepOrphanTickets,
+  sweepOrphanParticipants,
 } from '@/lib/firestore';
 import Header from '@/components/layout/Header';
 
@@ -98,6 +99,25 @@ export default function DataMaintenancePage() {
         sampleLabel={(s) => `users/${s.uid}/gyeol_moim_tickets/${s.ticketId}`}
         runSweep={sweepOrphanTickets}
       />
+
+      {/* 앱 어드민 '도구' 탭에서 옮겨 온 것(2026-12-18). 지우는 게 아니라
+          목록에서 ID를 빼고 수를 맞추는 거라 버튼·결과 문구가 다르다. */}
+      <SweepSection
+        icon="🪑"
+        title="참여자 데이터 정리"
+        kind="fix"
+        description={
+          <>
+            탈퇴한 회원 ID를 모임(<code>circles.members</code>)·자리(<code>events.participants</code>)
+            참여자 목록에서 빼고 참여자 수를 실제 수로 맞춥니다. 탈퇴 시 자동으로
+            정리되고 읽을 때도 걸러내지만, 그 전 잔재가 인원수를 부풀립니다.
+          </>
+        }
+        sampleLabel={(s) =>
+          `${s.kind === 'circle' ? 'circles' : 'events'}/${s.uid}${s.name ? ` (${s.name})` : ''} · 탈퇴 ${s.removed}명 뺌`
+        }
+        runSweep={sweepOrphanParticipants}
+      />
     </div>
   );
 }
@@ -125,13 +145,19 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
   description,
   sampleLabel,
   runSweep,
+  kind = 'delete',
 }: {
   icon: string;
   title: string;
   description: React.ReactNode;
   sampleLabel: (s: S) => string;
   runSweep: (opts: { dryRun: boolean }) => Promise<SweepResult<S>>;
+  /** delete = 문서를 영구 삭제, fix = 문서를 고쳐 씀(참여자 정리). 문구만 다르다. */
+  kind?: 'delete' | 'fix';
 }) {
+  const words = kind === 'fix'
+    ? { confirm: '참여자 목록을 고쳐 씁니다. 빠진 ID는 되돌릴 수 없어요.', run: '🛠️ 정리 실행', runPlain: '정리 실행', running: '🛠️ 정리 중…', done: '정리 완료', found: '정리 대상', planned: '정리 예정', did: '정리됨', unit: '문서' }
+    : { confirm: '영구 삭제합니다. 되돌릴 수 없어요.', run: '🗑️ 영구 삭제 실행', runPlain: '영구 삭제 실행', running: '🗑️ 삭제 중…', done: '삭제 완료', found: '고아 발견', planned: '삭제 예정', did: '삭제됨', unit: '게시물' };
   const [running, setRunning] = useState<'dry' | 'live' | null>(null);
   const [result, setResult] = useState<SweepResult<S> | null>(null);
   const [lastMode, setLastMode] = useState<'dry' | 'live' | null>(null);
@@ -140,7 +166,7 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
   const onRun = async (mode: 'dry' | 'live') => {
     if (mode === 'live') {
       const ok = confirm(
-        `${title}: 영구 삭제합니다. 되돌릴 수 없어요.\n` +
+        `${title}: ${words.confirm}\n` +
           '먼저 "미리보기"로 어떤 것들이 지워질지 확인하셨나요?\n\n' +
           '계속하려면 확인을 눌러주세요.'
       );
@@ -181,7 +207,7 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
           <p className="font-semibold">실행 전 확인</p>
           <ul className="list-disc list-inside space-y-1 text-amber-800">
             <li>
-              <strong>미리보기</strong>를 먼저 실행해 몇 개·어떤 게시물이
+              <strong>미리보기</strong>를 먼저 실행해 몇 개·어떤 {words.unit}이
               대상인지 확인하세요.
             </li>
             <li>
@@ -207,7 +233,7 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
           disabled={running !== null}
           className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {running === 'live' ? '🗑️ 삭제 중…' : '🗑️ 영구 삭제 실행'}
+          {running === 'live' ? words.running : words.run}
         </button>
       </div>
 
@@ -231,7 +257,7 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
                   : 'bg-green-100 text-green-700')
               }
             >
-              {lastMode === 'dry' ? '미리보기 결과' : '삭제 완료'}
+              {lastMode === 'dry' ? '미리보기 결과' : words.done}
             </span>
             <span className="text-xs text-gray-500">
               {(result.elapsedMs / 1000).toFixed(1)}초 소요
@@ -240,9 +266,9 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Stat label="전체 스캔" value={result.scanned} />
-            <Stat label="고아 발견" value={result.orphans} tone="warning" />
+            <Stat label={words.found} value={result.orphans} tone="warning" />
             <Stat
-              label={lastMode === 'dry' ? '삭제 예정' : '삭제됨'}
+              label={lastMode === 'dry' ? words.planned : words.did}
               value={lastMode === 'dry' ? result.orphans : result.deleted}
               tone="danger"
             />
@@ -282,7 +308,7 @@ function SweepSection<S extends { uid: string; createdAt?: Date | null }>({
 
           {lastMode === 'dry' && result.orphans > 0 && (
             <p className="text-xs text-gray-500">
-              실제 삭제하려면 위의 <strong>영구 삭제 실행</strong> 버튼을
+              실제로 실행하려면 위의 <strong>{words.runPlain}</strong> 버튼을
               눌러주세요.
             </p>
           )}
