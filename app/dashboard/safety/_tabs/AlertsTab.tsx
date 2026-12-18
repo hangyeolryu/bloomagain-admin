@@ -9,7 +9,6 @@ import type { AdminAlert } from '@/types';
 import Toast, { type ToastState } from '@/components/ui/Toast';
 import Badge from '@/components/ui/Badge';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
-import Header from '@/components/layout/Header';
 import Modal from '@/components/ui/Modal';
 
 const PAGE_SIZE = 20;
@@ -59,7 +58,8 @@ type ActivePanel = 'resolve' | 'block_user' | 'block_circle' | 'delete' | null;
 
 // ── component ─────────────────────────────────────────────────────────────────
 
-export default function AlertsPage() {
+// 안전 페이지의 '관리자 알림' 탭. 2026-12-18까지는 /dashboard/alerts 단독 페이지였다.
+export default function AlertsTab() {
   const { user: adminUser, can } = useAuth();
   const [alerts, setAlerts]             = useState<AdminAlert[]>([]);
   const [loading, setLoading]           = useState(true);
@@ -192,10 +192,9 @@ export default function AlertsPage() {
   return (
     <div>
       <Toast toast={toast} onClose={() => setToast(null)} />
-      <Header
-        title="관리자 알림"
-        subtitle={`미해결 ${unresolved}건 · 로드된 ${alerts.length}건`}
-      />
+      <p className="mb-4 text-sm text-gray-500">
+        미해결 {unresolved}건 · 로드된 {alerts.length}건
+      </p>
 
       {/* Filter bar */}
       <div className="flex flex-wrap items-center gap-3 mb-5">

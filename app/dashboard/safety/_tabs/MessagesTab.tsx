@@ -7,7 +7,6 @@ import type { QueryDocumentSnapshot } from 'firebase/firestore';
 import type { SuspiciousMessage } from '@/types';
 import Badge from '@/components/ui/Badge';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
-import Header from '@/components/layout/Header';
 
 const PAGE_SIZE = 30;
 // 서버 분석 결과 + 앱에서 전송 전에 막힌 것. 후자가 오탐 관찰의 핵심이다.
@@ -18,7 +17,8 @@ function formatDate(date?: Date) {
   return date.toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function MessagesPage() {
+// 안전 페이지의 '의심 메시지' 탭. 2026-12-18까지는 /dashboard/messages 단독 페이지였다.
+export default function MessagesTab() {
   const [messages, setMessages]         = useState<SuspiciousMessage[]>([]);
   const [loading, setLoading]           = useState(true);
   const [loadingMore, setLoadingMore]   = useState(false);
@@ -85,10 +85,9 @@ export default function MessagesPage() {
 
   return (
     <div>
-      <Header
-        title="의심 채팅 메시지"
-        subtitle={`차단 ${blockedCount}건 · 경고 ${warningCount}건 · 로드된 ${messages.length}건`}
-      />
+      <p className="mb-4 text-sm text-gray-500">
+        차단 {blockedCount}건 · 경고 {warningCount}건 · 로드된 {messages.length}건
+      </p>
 
       {/* Info banner */}
       <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3 mb-5 text-sm text-blue-700">
@@ -96,7 +95,7 @@ export default function MessagesPage() {
         <div>
           채팅 메시지 필터 로그입니다.
           프로필 이미지·모임 설명 관련 플래그는{' '}
-          <Link href="/dashboard/alerts" className="underline font-medium">관리자 알림</Link>
+          <Link href="/dashboard/safety?tab=alerts" className="underline font-medium">관리자 알림</Link>
           에서 확인하세요.
         </div>
       </div>

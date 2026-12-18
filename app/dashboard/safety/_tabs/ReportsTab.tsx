@@ -9,7 +9,6 @@ import Badge from '@/components/ui/Badge';
 import SafetyStatusBadge from '@/components/ui/SafetyStatusBadge';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import Modal from '@/components/ui/Modal';
-import Header from '@/components/layout/Header';
 
 const PAGE_SIZE = 30;
 
@@ -65,7 +64,8 @@ function AiDraftBlock({ draft }: { draft: NonNullable<Report['aiDraft']> }) {
   );
 }
 
-export default function ReportsPage() {
+// 안전 페이지의 '신고' 탭. 2026-12-18까지는 /dashboard/reports 단독 페이지였다.
+export default function ReportsTab() {
   const { user: adminUser, can } = useAuth();
   const [reports, setReports]         = useState<Report[]>([]);
   const [loading, setLoading]         = useState(true);
@@ -143,7 +143,6 @@ export default function ReportsPage() {
 
   return (
     <div>
-      <Header title="신고 관리" subtitle="사용자 및 모임 신고 처리" />
 
       {/* Status Filter */}
       <div className="flex flex-wrap gap-2 mb-6">

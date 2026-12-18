@@ -9,7 +9,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getSafetyOverview, type SafetyOverview } from '@/lib/firestore';
-import Header from '@/components/layout/Header';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import Badge from '@/components/ui/Badge';
 import SafetyStatusBadge from '@/components/ui/SafetyStatusBadge';
@@ -98,7 +97,8 @@ function SafetyCard({
   );
 }
 
-export default function SafetyCenterPage() {
+// 안전 페이지의 '안전 센터' 탭. 2026-12-18까지는 /dashboard/safety 전체가 이 화면이었다.
+export default function OverviewTab() {
   const [data, setData] = useState<SafetyOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -116,11 +116,6 @@ export default function SafetyCenterPage() {
 
   return (
     <div>
-      <Header
-        title="안전 센터"
-        subtitle="평소엔 여기만 보세요 — '처리 필요'에 뜬 것만 손보면 됩니다"
-      />
-
       {/* 오늘 할 일 — 사람이 판단해야 하는 건 '신고'뿐. 0이면 안심 배너. */}
       {data.pendingReports === 0 ? (
         <div className="mb-6 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
@@ -152,7 +147,7 @@ export default function SafetyCenterPage() {
           title="신고"
           icon="🚨"
           count={data.pendingReports}
-          href="/dashboard/reports"
+          href="/dashboard/safety?tab=reports"
           cta="신고 관리 →"
           caption="사람이 신고함 — AI 초안 보고 조치/기각 결정"
           empty="대기 중인 신고가 없어요."
@@ -168,7 +163,7 @@ export default function SafetyCenterPage() {
           title="관리자 알림"
           icon="🔔"
           count={data.unresolvedAlerts}
-          href="/dashboard/alerts"
+          href="/dashboard/safety?tab=alerts"
           cta="알림 관리 →"
           caption="시스템 알림 — 대부분 훑어보기, 이미지 차단만 가끔 확인"
           empty="미해결 알림이 없어요."
@@ -199,7 +194,7 @@ export default function SafetyCenterPage() {
         <SafetyCard
           title="의심 메시지"
           icon="🚫"
-          href="/dashboard/messages"
+          href="/dashboard/safety?tab=messages"
           cta="의심 메시지 →"
           caption="AI가 이미 차단/경고함 — 과·소차단 감사용"
           empty="최근 의심 메시지가 없어요."
@@ -218,7 +213,7 @@ export default function SafetyCenterPage() {
         <SafetyCard
           title="보안 이벤트"
           icon="🛡️"
-          href="/dashboard/security"
+          href="/dashboard/safety?tab=security"
           cta="보안 이벤트 →"
           caption="보안 엔진이 이미 조치함 — 조사할 때만 확인"
           empty="최근 고위험 보안 이벤트가 없어요."

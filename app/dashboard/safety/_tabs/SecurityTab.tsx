@@ -5,7 +5,6 @@ import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import Badge from '@/components/ui/Badge';
-import Header from '@/components/layout/Header';
 
 interface SecurityEvent {
   id: string;
@@ -44,7 +43,8 @@ function ScoreBar({ score }: { score?: number }) {
   );
 }
 
-export default function SecurityPage() {
+// 안전 페이지의 '보안 이벤트' 탭. 2026-12-18까지는 /dashboard/security 단독 페이지였다.
+export default function SecurityTab() {
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -86,11 +86,6 @@ export default function SecurityPage() {
 
   return (
     <div>
-      <Header
-        title="보안 이벤트"
-        subtitle="Dasibom 보안 시스템 로그 (L1/L2/L3)"
-      />
-
       {/* Legend */}
       <div className="flex flex-wrap gap-3 mb-6">
         <div className="flex items-center gap-2 bg-white border border-gray-100 rounded-xl px-4 py-2 text-sm">
