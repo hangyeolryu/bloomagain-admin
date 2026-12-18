@@ -25,7 +25,9 @@ function formatDate(date?: Date) {
 }
 
 export default function DeleteRequestsPage() {
-  const { user } = useAuth();
+  const { user, adminEmail } = useAuth();
+  // 카카오 로그인은 user.email이 비어 온다 — admins 조회에 쓴 이메일을 먼저 쓴다.
+  const actor = adminEmail ?? user?.email ?? user?.uid ?? null;
   const [requests, setRequests]         = useState<DeleteRequest[]>([]);
   const [loading, setLoading]           = useState(true);
   const [loadingMore, setLoadingMore]   = useState(false);
@@ -84,19 +86,22 @@ export default function DeleteRequestsPage() {
   }, []);
 
   const handleResolve = async (id: string, status: 'completed' | 'cancelled') => {
-    if (!user?.email) return;
+    if (!actor) return;
     setProcessing(id);
     try {
-      await resolveDeleteRequest(id, status, user.email, note.trim() || undefined);
+      await resolveDeleteRequest(id, status, actor, note.trim() || undefined);
       setRequests((prev) =>
         prev.map((r) =>
           r.id === id
-            ? { ...r, status, processedAt: new Date(), processedBy: user.email!, note: note.trim() || undefined }
+            ? { ...r, status, processedAt: new Date(), processedBy: actor, note: note.trim() || undefined }
             : r
         )
       );
       setExpanded(null);
       setNote('');
+    } catch (err) {
+      console.error('[handleResolve]', err);
+      alert('처리에 실패했어요. 권한이나 네트워크를 확인하고 다시 눌러 주세요.');
     } finally {
       setProcessing(null);
     }

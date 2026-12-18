@@ -32,7 +32,9 @@ function formatDate(date?: Date) {
 }
 
 export default function SupportPage() {
-  const { user } = useAuth();
+  const { user, adminEmail } = useAuth();
+  // 카카오 로그인은 user.email이 비어 온다 — admins 조회에 쓴 이메일을 먼저 쓴다.
+  const actor = adminEmail ?? user?.email ?? user?.uid ?? null;
   const [inquiries, setInquiries]       = useState<SupportInquiry[]>([]);
   const [loading, setLoading]           = useState(true);
   const [loadingMore, setLoadingMore]   = useState(false);
@@ -91,17 +93,17 @@ export default function SupportPage() {
   }, []);
 
   const handleAction = async (id: string, status: 'in_progress' | 'resolved') => {
-    if (!user?.email) return;
+    if (!actor) return;
     setProcessing(id);
     try {
-      await resolveSupportInquiry(id, status, user.email, note.trim() || undefined);
+      await resolveSupportInquiry(id, status, actor, note.trim() || undefined);
       setInquiries((prev) =>
         prev.map((r) =>
           r.id === id
             ? {
                 ...r,
                 status,
-                ...(status === 'resolved' ? { resolvedAt: new Date(), resolvedBy: user.email! } : {}),
+                ...(status === 'resolved' ? { resolvedAt: new Date(), resolvedBy: actor } : {}),
                 note: note.trim() || r.note,
               }
             : r
@@ -109,6 +111,9 @@ export default function SupportPage() {
       );
       setExpanded(null);
       setNote('');
+    } catch (err) {
+      console.error('[handleAction]', err);
+      alert('처리에 실패했어요. 권한이나 네트워크를 확인하고 다시 눌러 주세요.');
     } finally {
       setProcessing(null);
     }

@@ -19,7 +19,10 @@ import { type AdminRole, type Permission, can } from '@/types';
 
 // Auth source of truth: admins/{email} Firestore collection only.
 // Doc must exist with active !== false. role field sets permission level.
-async function getAdminRole(firebaseUser: User): Promise<AdminRole | null> {
+// 카카오 로그인은 firebaseUser.email이 비어 온다. admins/{email} 조회에 쓴 이메일을
+// 화면에도 넘겨야 "누가 처리했나"를 적을 수 있어서(삭제 요청·고객 문의 처리 버튼이
+// user.email이 없으면 조용히 아무 것도 안 하던 문제, 2026-12-18) 역할과 함께 돌려준다.
+async function resolveAdminEmail(firebaseUser: User): Promise<string> {
   // Diagnostic dump — Firebase Auth is dropping email somewhere; log every
   // surface where we might find it so we can see which one's populated.
   console.log('[getAdminRole] firebaseUser:', {
@@ -48,27 +51,32 @@ async function getAdminRole(firebaseUser: User): Promise<AdminRole | null> {
     }
   }
 
+  return email;
+}
+
+async function getAdminRole(firebaseUser: User): Promise<{ role: AdminRole | null; email: string | null }> {
+  const email = await resolveAdminEmail(firebaseUser);
   if (!email) {
     console.warn('[getAdminRole] no email found on firebaseUser, providerData, or ID token claims — aborting lookup');
-    return null;
+    return { role: null, email: null };
   }
   try {
     const adminDoc = await getDoc(doc(db, 'admins', email));
     if (!adminDoc.exists()) {
       console.warn(`[getAdminRole] admins/${email} doc does not exist`);
-      return null;
+      return { role: null, email };
     }
     const data = adminDoc.data();
     if (data?.active === false) {
       console.warn(`[getAdminRole] admins/${email} is disabled (active: false)`);
-      return null;
+      return { role: null, email };
     }
-    return (data?.role as AdminRole) ?? 'viewer';
+    return { role: (data?.role as AdminRole) ?? 'viewer', email };
   } catch (err) {
     // Most common causes: bad API key / referrer restriction / network /
     // Firestore rules. Logging the raw error so we can stop guessing.
     console.error(`[getAdminRole] Firestore read failed for admins/${email}:`, err);
-    return null;
+    return { role: null, email };
   }
 }
 
@@ -133,6 +141,8 @@ async function signInWithProvider(provider: FirebaseAuthProvider, deniedMessage:
 
 interface AuthContextType {
   user: User | null;
+  /** admins/{email} 조회에 쓴 이메일. 카카오 로그인은 user.email이 비어서 이걸 써야 한다. */
+  adminEmail: string | null;
   isAdmin: boolean;
   role: AdminRole | null;
   can: (permission: Permission) => boolean;
@@ -149,6 +159,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<AdminRole | null>(null);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [oauthNotice, setOauthNotice] = useState<string | null>(null);
 
@@ -158,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadRedirectResult()
       .then(async (result) => {
         if (cancelled || !result) return;
-        const adminRole = await getAdminRole(result.user);
+        const { role: adminRole } = await getAdminRole(result.user);
         if (!adminRole) {
           await firebaseSignOut(auth);
           if (!cancelled) {
@@ -178,9 +189,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
-        setRole(await getAdminRole(firebaseUser));
+        const r = await getAdminRole(firebaseUser);
+        setRole(r.role);
+        setAdminEmail(r.email);
       } else {
         setRole(null);
+        setAdminEmail(null);
       }
       setLoading(false);
     });
@@ -189,7 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     const credential = await signInWithEmailAndPassword(auth, email, password);
-    const r = await getAdminRole(credential.user);
+    const { role: r } = await getAdminRole(credential.user);
     if (!r) {
       await firebaseSignOut(auth);
       throw new Error('관리자 권한이 없습니다.');
@@ -232,11 +246,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     await firebaseSignOut(auth);
     setRole(null);
+    setAdminEmail(null);
   };
 
   return (
     <AuthContext.Provider value={{
       user,
+      adminEmail,
       isAdmin: !!role,
       role,
       can: (permission: Permission) => can(role, permission),
