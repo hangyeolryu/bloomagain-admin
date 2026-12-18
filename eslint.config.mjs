@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Firebase Hosting 배포 캐시(빌드 산출물 복사본). 린트하면 수천 개가 걸린다.
+    ".firebase/**",
   ]),
 ]);
 
