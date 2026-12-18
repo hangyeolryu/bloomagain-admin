@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
@@ -12,79 +13,72 @@ interface NavItem {
   label: string;
   icon: string;
   permission?: Permission;
-  /** 묶음 이름. 없으면 맨 위 고정(대시보드·통계). */
-  section?: string;
+  /** 묶음 이름. */
+  section: string;
 }
 
-// 메뉴가 38개까지 늘면서 한 줄로 세워두면 찾을 수가 없었다. 하는 일로 묶고,
-// 지금 보고 있는 묶음만 펼친다 — 나머지는 헤더만 남아 사이드바가 짧아진다.
+// 2026-12-18 메뉴 48개·9묶음을 5묶음으로 줄였다. 비슷한 화면은 한 페이지의
+// 탭으로 합쳤고(지표·자리·안전), 한 번 쓰고 끝난 행사용·몇 달째 안 연 화면은
+// 아래 '보관'으로 내렸다 — 지우지는 않아서 주소는 그대로 살아 있다.
 //
-// 묶는 기준은 화면 이름이 아니라 **언제 쓰는가**다. 자리를 열 때, 사람을
-// 볼 때, 사고가 났을 때가 각각 다른 묶음이어야 손이 덜 간다.
+// 묶는 기준은 화면 이름이 아니라 **언제 쓰는가**다. 숫자를 볼 때, 사람을
+// 데려올 때, 자리를 열 때, 사람·사고를 볼 때, 평소엔 안 여는 것.
 
 const navItems: NavItem[] = [
-  // 맨 위 고정 — 매일 여는 두 개.
-  { href: '/dashboard', label: '대시보드', icon: '📊' },
-  { href: '/dashboard/stats', label: '통계 오버뷰', icon: '📈' },
-  { href: '/dashboard/analytics', label: '사용 분석', icon: '🔎' },
-  { href: '/dashboard/patterns', label: '사용자 패턴', icon: '🕰️' },
-  { href: '/dashboard/engagement', label: '참여도 (눈팅·적극)', icon: '👀' },
+  // 매일 여는 숫자.
+  { href: '/dashboard', label: '대시보드', icon: '📊', section: '지표' },
+  { href: '/dashboard/metrics', label: '지표', icon: '📈', section: '지표' },
 
   // 사람을 데려오는 일.
-  { href: '/dashboard/dream-report', label: '꿈 리포트 (티타AI)', icon: '🌱', section: '모으기' },
-  { href: '/dashboard/needs', label: '니즈 설문 (5060)', icon: '🧭', section: '모으기' },
-  { href: '/dashboard/marketing', label: '마케팅 운영', icon: '📣', section: '모으기' },
-  { href: '/dashboard/gyeol', label: '결 유형 테스트', icon: '🍵', section: '모으기' },
-  { href: '/dashboard/onboarding', label: '온보딩 드롭오프', icon: '🪜', section: '모으기' },
-  { href: '/dashboard/identity', label: 'NICE 본인확인', icon: '🪪', section: '모으기' },
+  { href: '/dashboard/signup-sources', label: '가입 유입', icon: '🧲', section: '유입·마케팅' },
+  { href: '/dashboard/dream-report', label: '꿈 리포트', icon: '🌱', section: '유입·마케팅' },
+  { href: '/dashboard/marketing', label: '마케팅 운영', icon: '📣', section: '유입·마케팅' },
+  { href: '/dashboard/onboarding', label: '온보딩 드롭오프', icon: '🪜', section: '유입·마케팅' },
+  { href: '/dashboard/identity', label: 'NICE 본인확인', icon: '🪪', section: '유입·마케팅' },
+  { href: '/dashboard/churn-surveys', label: '탈퇴 사유', icon: '🚪', section: '유입·마케팅' },
 
   // 실제로 만나게 하는 일 — 이 앱의 본론.
-  { href: '/dashboard/outings', label: '갈 곳 (관심·퍼널)', icon: '🧭', section: '만나기' },
-  { href: '/dashboard/titatime', label: '티타임 자리 관리', icon: '🫖', section: '만나기' },
-  { href: '/dashboard/teatime', label: '티타임 신청 명단', icon: '📋', section: '만나기' },
-  { href: '/dashboard/moim', label: '결모임 자리표', icon: '🎟️', section: '만나기' },
-  { href: '/dashboard/venues', label: '장소 대장', icon: '📍', section: '만나기' },
-  { href: '/dashboard/moim-builder', label: '티타임 편성 (QA)', icon: '🪑', section: '만나기' },
-  { href: '/dashboard/sadon-event', label: '10월 31일 자리 신청', icon: '💌', section: '만나기' },
-  { href: '/dashboard/matching', label: '매칭 모니터링', icon: '💞', section: '만나기' },
-  { href: '/dashboard/district-density', label: '지역 밀집도', icon: '🗺️', section: '만나기' },
+  { href: '/dashboard/seats', label: '자리', icon: '🫖', section: '자리' },
+  { href: '/dashboard/outings', label: '갈 곳', icon: '🧭', section: '자리' },
 
-  // 누가 있고 무엇을 올렸나.
-  { href: '/dashboard/users', label: '사용자 관리', icon: '👥', section: '사람·콘텐츠', permission: 'viewUsers' },
-  { href: '/dashboard/circles', label: '모임 관리', icon: '🌿', section: '사람·콘텐츠' },
-  { href: '/dashboard/posts', label: '전체 게시물', icon: '📸', section: '사람·콘텐츠' },
-  { href: '/dashboard/stories', label: '사연 투고', icon: '✍️', section: '사람·콘텐츠' },
-  { href: '/dashboard/waves', label: '웨이브', icon: '👋', section: '사람·콘텐츠' },
-  { href: '/dashboard/conversations', label: '대화', icon: '💬', section: '사람·콘텐츠' },
-
-  // 사고가 났을 때 여는 곳. 안전 센터가 첫 줄이어야 한다.
-  { href: '/dashboard/safety', label: '안전 센터', icon: '🛟', section: '신뢰·안전' },
-  { href: '/dashboard/wellbeing', label: '웰빙 확인', icon: '🌱', section: '신뢰·안전' },
-  { href: '/dashboard/reports', label: '신고 관리', icon: '🚨', section: '신뢰·안전' },
-  { href: '/dashboard/messages', label: '의심 메시지', icon: '🚫', section: '신뢰·안전' },
-  { href: '/dashboard/ai-review', label: 'AI 검수', icon: '🧠', section: '신뢰·안전' },
-  { href: '/dashboard/alerts', label: '관리자 알림', icon: '🔔', section: '신뢰·안전' },
-  { href: '/dashboard/security', label: '보안 이벤트', icon: '🛡️', section: '신뢰·안전' },
-
-  // 사용자에게 답하는 일.
-  { href: '/dashboard/support', label: '고객 문의', icon: '🎧', section: '응대' },
-  { href: '/dashboard/admin-dms', label: '어드민 DM 관리', icon: '✉️', section: '응대' },
-  { href: '/dashboard/announcements', label: '공지사항', icon: '📢', section: '응대', permission: 'manageCircles' },
-  { href: '/dashboard/delete-requests', label: '계정 삭제 요청', icon: '🗑️', section: '응대' },
-  { href: '/dashboard/churn-surveys', label: '탈퇴 사유', icon: '🚪', section: '응대' },
-
-  // 결큐(일일 질문) 운영.
-  { href: '/dashboard/data-collection', label: '결큐 인사이트', icon: '🌱', section: '결큐' },
-  { href: '/dashboard/gyeolq-bank', label: '결큐 질문 관리', icon: '📝', section: '결큐' },
+  // 누가 있고 무엇을 올렸나, 그리고 사고가 났을 때.
+  { href: '/dashboard/users', label: '사용자 관리', icon: '👥', section: '사람·안전', permission: 'viewUsers' },
+  { href: '/dashboard/circles', label: '모임 관리', icon: '🌿', section: '사람·안전' },
+  { href: '/dashboard/posts', label: '전체 게시물', icon: '📸', section: '사람·안전' },
+  { href: '/dashboard/stories', label: '사연 투고', icon: '✍️', section: '사람·안전' },
+  { href: '/dashboard/conversations', label: '대화', icon: '💬', section: '사람·안전' },
+  { href: '/dashboard/safety', label: '안전', icon: '🛟', section: '사람·안전' },
+  { href: '/dashboard/wellbeing', label: '웰빙 확인', icon: '🌱', section: '사람·안전' },
+  { href: '/dashboard/support', label: '고객 문의', icon: '🎧', section: '사람·안전' },
+  { href: '/dashboard/admin-dms', label: '어드민 DM', icon: '✉️', section: '사람·안전' },
+  { href: '/dashboard/announcements', label: '공지사항', icon: '📢', section: '사람·안전', permission: 'manageCircles' },
+  { href: '/dashboard/delete-requests', label: '계정 삭제 요청', icon: '🗑️', section: '사람·안전' },
+  { href: '/dashboard/ai-review', label: 'AI 검수', icon: '🧠', section: '사람·안전' },
 
   // 평소엔 볼 일 없는 것들.
+  { href: '/dashboard/gyeolq-bank', label: '결큐 질문 관리', icon: '📝', section: '시스템' },
+  { href: '/dashboard/data-collection', label: '결큐 인사이트', icon: '🌱', section: '시스템' },
   { href: '/dashboard/health', label: '백엔드 상태', icon: '💚', section: '시스템' },
   { href: '/dashboard/sync-failures', label: '싱크 실패', icon: '🔁', section: '시스템' },
   { href: '/dashboard/data-maintenance', label: '데이터 유지보수', icon: '🧹', section: '시스템', permission: 'manageUsers' },
   { href: '/dashboard/admins', label: '관리자 계정', icon: '🔑', section: '시스템', permission: 'manageAdmins' },
-  { href: '/dashboard/docs', label: '문서', icon: '📚', section: '시스템' },
-  { href: '/dashboard/briefing', label: '사업계획·IP 브리핑', icon: '📑', section: '시스템' },
 ];
+
+// 메뉴에서 뺐지만 주소는 살아 있는 화면. 기본 접힘, 눌러 펼친다.
+const archivedItems: NavItem[] = [
+  { href: '/dashboard/sadon-event', label: '10월 31일 자리 신청', icon: '💌', section: '보관' },
+  { href: '/dashboard/moim-builder', label: '티타임 편성 (QA)', icon: '🪑', section: '보관' },
+  { href: '/dashboard/briefing', label: '사업계획·IP 브리핑', icon: '📑', section: '보관' },
+  { href: '/dashboard/docs', label: '문서 허브', icon: '📚', section: '보관' },
+  { href: '/dashboard/gyeol', label: '결 유형 테스트', icon: '🍵', section: '보관' },
+  { href: '/dashboard/needs', label: '니즈 설문 (옛 /needs·/enjoy)', icon: '🧭', section: '보관' },
+  { href: '/dashboard/matching', label: '매칭 모니터링', icon: '💞', section: '보관' },
+  { href: '/dashboard/waves', label: '웨이브', icon: '👋', section: '보관' },
+];
+
+function isActivePath(pathname: string, href: string) {
+  return href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href);
+}
 
 interface SidebarProps {
   isOpen: boolean;
@@ -95,17 +89,38 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { signOut, user, role, can } = useAuth();
   const router = useRouter();
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
     router.replace('/login');
   };
 
-  const visibleItems = navItems.filter((item) =>
-    !item.permission || can(item.permission)
-  );
+  const visibleItems = navItems.filter((item) => !item.permission || can(item.permission));
 
-  // 신뢰·안전 세부 4개는 평소 접혀 있고, 그 페이지에 있으면 자동으로 펼친다.
+  // 보관 화면에 들어와 있으면 접혀 있어도 펼쳐 보여 준다 — 어디 있는지 알아야 하니까.
+  const inArchive = archivedItems.some((item) => isActivePath(pathname, item.href));
+  const showArchive = archiveOpen || inArchive;
+
+  const renderItem = (item: NavItem) => {
+    const isActive = isActivePath(pathname, item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onClose}
+        className={clsx(
+          'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
+          isActive
+            ? 'bg-green-50 text-green-700'
+            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+        )}
+      >
+        <span className="text-base leading-none">{item.icon}</span>
+        {item.label}
+      </Link>
+    );
+  };
 
   const content = (
     <aside className="w-64 bg-white flex flex-col h-full border-r border-gray-200">
@@ -135,38 +150,41 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* Nav */}
       <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
         {visibleItems.map((item, i) => {
-          const isActive =
-            item.href === '/dashboard'
-              ? pathname === '/dashboard'
-              : pathname.startsWith(item.href);
-          const sec = item.section;
-          // 접지 않는다. 38개를 다 펼쳐 두면 스크롤은 길어지지만, 접어 두면
-          // 원하는 메뉴가 어디 있는지 매번 열어봐야 해서 더 느리다
-          // (2026-08-08에 접었다가 되돌림). 묶음 헤더만으로 충분하다.
-          const showHeader = !!sec && sec !== visibleItems[i - 1]?.section;
+          // 다섯 묶음은 접지 않는다. 접어 두면 원하는 메뉴가 어디 있는지 매번
+          // 열어봐야 해서 더 느리다(2026-08-08에 접었다가 되돌림). 헤더만 둔다.
+          const showHeader = item.section !== visibleItems[i - 1]?.section;
           return (
             <div key={item.href}>
-              {showHeader && sec && (
-                <p className="mt-4 px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                  {sec}
+              {showHeader && (
+                <p className={clsx('px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400', i > 0 && 'mt-4')}>
+                  {item.section}
                 </p>
               )}
-              <Link
-                href={item.href}
-                onClick={onClose}
-                className={clsx(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-green-50 text-green-700'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                )}
-              >
-                <span className="text-base leading-none">{item.icon}</span>
-                {item.label}
-              </Link>
+              {renderItem(item)}
             </div>
           );
         })}
+
+        {/* 보관 — 기본 접힘 */}
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setArchiveOpen((v) => !v)}
+            aria-expanded={showArchive}
+            className="flex w-full items-center justify-between px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400 hover:text-gray-600"
+          >
+            <span>보관 · {archivedItems.length}</span>
+            <span className="text-[10px]">{showArchive ? '▾' : '▸'}</span>
+          </button>
+          {showArchive && (
+            <div className="space-y-0.5">
+              {archivedItems.map(renderItem)}
+              <p className="px-3 pt-1 text-[11px] leading-relaxed text-gray-400">
+                메뉴에서 뺀 화면. 주소는 그대로 살아 있어요.
+              </p>
+            </div>
+          )}
+        </div>
       </nav>
 
       {/* User + logout */}
