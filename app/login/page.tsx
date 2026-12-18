@@ -11,7 +11,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [kakaoLoading, setKakaoLoading] = useState(false);
-  const { signIn, signInWithGoogle, signInWithKakao, user, isAdmin, loading: authLoading } = useAuth();
+  const { signIn, signInWithGoogle, signInWithKakao, user, isAdmin, loading: authLoading, oauthNotice } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -19,6 +19,10 @@ export default function LoginPage() {
       router.replace('/dashboard');
     }
   }, [user, isAdmin, authLoading, router]);
+
+  useEffect(() => {
+    if (oauthNotice) setError(oauthNotice);
+  }, [oauthNotice]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
