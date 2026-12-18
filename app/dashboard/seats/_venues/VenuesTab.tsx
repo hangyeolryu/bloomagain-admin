@@ -13,7 +13,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getVenues, saveVenue, type Venue } from '@/lib/firestore';
-import Header from '@/components/layout/Header';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
 const TYPE_KO: Record<string, string> = {
@@ -63,7 +62,8 @@ function draftDescription(v: Venue): string {
   return lines.join('\n');
 }
 
-export default function VenuesPage() {
+// 자리 페이지의 '장소 대장' 탭. 2026-12-18까지는 /dashboard/venues 단독 페이지였다.
+export default function VenuesTab() {
   const [venues, setVenues] = useState<Venue[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -156,12 +156,7 @@ export default function VenuesPage() {
   };
 
   return (
-    <div className="max-w-5xl space-y-6 p-0 sm:space-y-8 sm:p-6">
-      <Header
-        title="Venues"
-        subtitle="자리를 여는 재료. 한 번 적어두면 다음 자리는 날짜만 정하면 됩니다."
-      />
-
+    <div className="max-w-5xl space-y-6 sm:space-y-8">
       {err && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>
       )}

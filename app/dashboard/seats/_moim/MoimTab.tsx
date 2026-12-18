@@ -9,7 +9,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Header from '@/components/layout/Header';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { getMoimStats, getMoimRooms, type MoimStats, type AdminMoimRoom } from '@/lib/firestore';
 
@@ -75,7 +74,8 @@ function pct(v: number | null): string {
   return v === null ? '—' : `${Math.round(v * 100)}%`;
 }
 
-export default function MoimDashboardPage() {
+// 자리 페이지의 '결모임 자리표' 탭. 2026-12-18까지는 /dashboard/moim 단독 페이지였다.
+export default function MoimTab() {
   const [stats, setStats] = useState<MoimStats | null>(null);
   const [rooms, setRooms] = useState<AdminMoimRoom[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,9 +102,8 @@ export default function MoimDashboardPage() {
   const maxTopic = stats.topicDemand[0]?.count ?? 0;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header title="결모임 자리표" subtitle="자리표 수요와 자동 조립 성사 현황" />
-      <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+    <div>
+      <main className="max-w-5xl space-y-6">
         {/* 직접 편성 진입 — 자동 조립을 기다리지 않고 파운더가 손으로 티타임를 연다 */}
         <Link
           href="/dashboard/moim-builder"

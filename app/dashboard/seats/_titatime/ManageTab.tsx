@@ -12,7 +12,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import Header from '@/components/layout/Header';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import MeetupSessionsCard from './MeetupSessionsCard';
 import SeatRoster from './SeatRoster';
@@ -28,7 +27,8 @@ type Session = VenueSeat & {
   published?: boolean;
 };
 
-export default function TitatimePage() {
+// 자리 페이지의 '자리 관리' 탭. 2026-12-18까지는 /dashboard/titatime 단독 페이지였다.
+export default function ManageTab() {
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [signups, setSignups] = useState<TeatimeSignup[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -56,12 +56,7 @@ export default function TitatimePage() {
   }, [load]);
 
   return (
-    <div className="max-w-5xl space-y-6 p-0 sm:space-y-8 sm:p-6">
-      <Header
-        title="Seats"
-        subtitle="Open a seat, see who signed up, check attendance."
-      />
-
+    <div className="max-w-5xl space-y-6 sm:space-y-8">
       {/* 장소가 안 정해진 자리 — 제일 위. 장소 미정이면 신청이 0으로 끝난다. */}
       {sessions && <VenueNeededCard sessions={sessions} />}
 
@@ -86,11 +81,11 @@ export default function TitatimePage() {
       <MeetupSessionsCard reloadKey={sessionsVersion} />
 
       <p className="text-xs text-gray-500">
-        Full signup history:{' '}
-        <Link href="/dashboard/teatime" className="font-medium text-emerald-700 underline">
-          All signups
+        신청 이력 전체는{' '}
+        <Link href="/dashboard/seats?tab=signups" className="font-medium text-emerald-700 underline">
+          신청 명단
         </Link>
-
+        {' '}탭에서 봅니다.
       </p>
     </div>
   );

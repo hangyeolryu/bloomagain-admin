@@ -20,7 +20,6 @@ import {
 import type {
   TeatimeSignup, TeatimeFunnel, CloseReasonSummary, TeatimeViewerDetail,
 } from '@/lib/firestore';
-import Header from '@/components/layout/Header';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
 // 참석은 여기서 못 고친다 — 고치는 곳은 '티타임 자리 관리' 한 곳뿐이다.
@@ -310,7 +309,8 @@ function EventBody({
   );
 }
 
-export default function TeatimePage() {
+// 자리 페이지의 '신청 명단' 탭. 2026-12-18까지는 /dashboard/teatime 단독 페이지였다.
+export default function SignupsTab() {
   const [rows, setRows] = useState<TeatimeSignup[] | null>(null);
   const [funnel, setFunnel] = useState<Record<string, TeatimeFunnel>>({});
   const [viewerDetails, setViewerDetails] = useState<Record<string, TeatimeViewerDetail[]>>({});
@@ -403,19 +403,12 @@ export default function TeatimePage() {
 
   return (
     <div className="space-y-6">
-      <Header
-        title="티타임 신청 명단"
-        subtitle="날짜가 확정된 티타임에 실제로 신청한 분들. 장소 확정·문자 안내에 쓰세요."
-      />
-
-      {/* 자리를 만드는 곳과 신청을 보는 곳이 갈려 있고, 경로도 titatime /
-          teatime으로 한 글자만 달라 서로를 못 찾는다. 양쪽에 길을 낸다. */}
-      <p className="-mt-4 text-xs text-gray-500">
+      <p className="text-xs text-gray-500">
         <b>참석 체크</b>와 확인 문자, 자리를 새로 열거나 고치는 일은{' '}
-        <Link href="/dashboard/titatime" className="font-medium text-emerald-700 underline">
-          티타임 자리 관리
+        <Link href="/dashboard/seats" className="font-medium text-emerald-700 underline">
+          자리 관리
         </Link>
-        에서 합니다. 이 화면은 신청 이력만 보여줍니다.
+        {' '}탭에서 합니다. 이 탭은 신청 이력만 보여줍니다.
       </p>
 
       {/* 열어보고 왜 안 했는지 — 회원이 직접 고른 답의 전체 합계. 자리별

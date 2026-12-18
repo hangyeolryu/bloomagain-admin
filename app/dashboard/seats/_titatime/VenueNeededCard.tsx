@@ -69,7 +69,7 @@ export default function VenueNeededCard({ sessions }: { sessions: VenueSeat[] })
           장소 잡아야 하는 자리 {rows.length}건
         </h2>
         <Link
-          href="/dashboard/venues"
+          href="/dashboard/seats?tab=venues"
           className="text-xs font-semibold text-amber-800 underline"
         >
           장소 대장 →

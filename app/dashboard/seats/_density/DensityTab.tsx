@@ -9,7 +9,6 @@ import {
   type DistrictDensityRecord,
   type SeatReadiness,
 } from '@/lib/firestore';
-import Header from '@/components/layout/Header';
 import SeoulClusters from './SeoulClusters';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
@@ -46,7 +45,8 @@ function readyLevel(verified: number) {
   return { label: `${SEAT_READY_MIN - verified}명 더`, color: 'bg-gray-100 text-gray-500' };
 }
 
-export default function DistrictDensityPage() {
+// 자리 페이지의 '지역 밀집도' 탭. 2026-12-18까지는 /dashboard/district-density 단독 페이지였다.
+export default function DensityTab() {
   const [rows, setRows] = useState<DistrictDensityRecord[]>([]);
   const [ready, setReady] = useState<SeatReadiness | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,11 +90,6 @@ export default function DistrictDensityPage() {
 
   return (
     <div className="space-y-6">
-      <Header
-        title="지역 밀집도"
-        subtitle="도시·구 단위의 사용자/모임/일정 집계. 콜드스타트 지역을 발견해 초기 사용자 모객 지역을 정하는 데 쓰세요."
-      />
-
       {/* Aggregated-at freshness banner */}
       <div className="flex items-center gap-3 text-xs text-gray-500">
         <span>
