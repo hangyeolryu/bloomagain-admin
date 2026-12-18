@@ -55,7 +55,7 @@ const DAILY: CheckItem[] = [
     id: 'moim',
     label: '결모임 자리표 확인 — 대기 3장 이상이면 편성 검토',
     tip: '자동 조립이 못 묶은 조합은 티타임 편성(QA)에서 수동으로',
-    link: { href: '/dashboard/moim', label: '자리표 현황' },
+    link: { href: '/dashboard/seats?tab=moim', label: '자리표 현황' },
   },
 ];
 
@@ -74,7 +74,7 @@ const WEEKLY: CheckItem[] = [
     id: 'funnelweek',
     label: '퍼널 주간 리뷰 — 완료→다운클릭→가입 전환율 · 여성 비율 · W1',
     tip: '각 단계 전환율을 지난주와 비교 — 떨어진 "한 단계"만 골라 이번 주에 고친다',
-    link: { href: '/dashboard/stats', label: '통계 오버뷰' },
+    link: { href: '/dashboard/metrics', label: '성장 통계' },
   },
   {
     id: 'content',

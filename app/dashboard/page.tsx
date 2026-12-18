@@ -58,7 +58,7 @@ export default function DashboardPage() {
           <p className="text-gray-500 text-sm mt-1">티타 서비스 현황 요약</p>
         </div>
         <Link
-          href="/dashboard/analytics"
+          href="/dashboard/metrics?tab=usage"
           className="shrink-0 text-sm font-medium text-green-700 hover:underline"
         >
           사용 분석
@@ -152,14 +152,14 @@ export default function DashboardPage() {
                 value={stats.pendingReports}
                 icon="🚨"
                 color="bg-orange-50"
-                href="/dashboard/reports"
+                href="/dashboard/safety?tab=reports"
               />
               <StatsCard
                 label="미해결 알림"
                 value={stats.unresolvedAlerts}
                 icon="🔔"
                 color="bg-yellow-50"
-                href="/dashboard/alerts"
+                href="/dashboard/safety?tab=alerts"
               />
               <StatsCard
                 label="계정 삭제 요청"
@@ -179,7 +179,7 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-50">
             <h2 className="font-semibold text-gray-900">최근 관리자 알림</h2>
-            <Link href="/dashboard/alerts" className="text-xs text-green-600 hover:underline font-medium">
+            <Link href="/dashboard/safety?tab=alerts" className="text-xs text-green-600 hover:underline font-medium">
               전체 보기
             </Link>
           </div>
@@ -190,7 +190,7 @@ export default function DashboardPage() {
               {alerts.map((alert) => (
                 <li key={alert.id}>
                   <Link
-                    href={alert.userId ? `/dashboard/users/view?id=${alert.userId}` : '/dashboard/alerts'}
+                    href={alert.userId ? `/dashboard/users/view?id=${alert.userId}` : '/dashboard/safety?tab=alerts'}
                     className="flex items-start gap-3 px-6 py-4 hover:bg-gray-50 transition-colors"
                   >
                     <Badge variant={getSeverityVariant(alert.severity)}>
@@ -214,7 +214,7 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-50">
             <h2 className="font-semibold text-gray-900">대기 중인 신고</h2>
-            <Link href="/dashboard/reports" className="text-xs text-green-600 hover:underline font-medium">
+            <Link href="/dashboard/safety?tab=reports" className="text-xs text-green-600 hover:underline font-medium">
               전체 보기
             </Link>
           </div>
