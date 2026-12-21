@@ -16,6 +16,8 @@ export const ACQUISITION_CHANNELS: readonly AcquisitionChannel[] = [
   { value: 'danggeun', label: '당근', emoji: '🥕' },
   { value: 'youtube', label: '유튜브', emoji: '▶️' },
   { value: 'instagram', label: '인스타그램', emoji: '📷' },
+  // 2026-12-21 추가 — 구글 디스플레이 광고로 온 분들이 '기타'를 고르던 것을 분리. 앱과 동일.
+  { value: 'ad', label: '인터넷 광고 (구글·유튜브)', emoji: '📢' },
   { value: 'search', label: '검색 (네이버·구글)', emoji: '🔍' },
   { value: 'friend', label: '지인 추천', emoji: '🤝' },
   { value: 'offline', label: '오프라인 (강연·모임·전단)', emoji: '📍' },
@@ -63,6 +65,18 @@ const ALIASES: Record<string, string> = {
   '카카오': 'kakao',
   '카카오톡': 'kakao',
   '카카오모먼트': 'kakao',
+  // ad (인터넷 광고 — 구글 디스플레이·유튜브. UTM source/medium 값도 받는다)
+  ad: 'ad',
+  ads: 'ad',
+  cpc: 'ad',
+  display: 'ad',
+  google_ads: 'ad',
+  googleads: 'ad',
+  adwords: 'ad',
+  '광고': 'ad',
+  '인터넷 광고': 'ad',
+  '구글 광고': 'ad',
+  '유튜브 광고': 'ad',
   // search
   search: 'search',
   naver: 'search',
