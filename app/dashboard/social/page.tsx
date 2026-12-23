@@ -28,6 +28,9 @@ const STATUS_LABEL: Record<string, string> = {
 const day = (ms: number | null) =>
   ms ? new Date(ms).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' }) : '';
 
+const slot = (d: string) =>
+  new Date(`${d}T12:00:00+09:00`).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' });
+
 type Notice = { ok: boolean; text: string };
 type Run = (action: string, data?: Record<string, unknown>, done?: (r: SocialResult) => string | Notice) => Promise<boolean>;
 
@@ -109,7 +112,7 @@ export default function SocialPage() {
             <AccountCard platform="instagram" data={data} busy={busy} run={run}
               note="월·화·목·토 오전에 올라가요. 올릴 세트는 웹사이트 레포의 큐에 넣습니다." />
             <AccountCard platform="threads" data={data} busy={busy} run={run}
-              note="자동 게시를 켜면 수·금 저녁 8시 30분에 한 건씩 올라가요. 수요일은 볼거리와 이야기, 금요일은 블로그 글이 먼저예요." />
+              note="자동 게시를 켜면 수·금 저녁 8시 30분에 한 건씩 올라가요. 수요일은 볼거리와 이야기, 금요일은 블로그 글이 먼저예요. 올릴 날짜를 정한 글은 그날 제일 먼저 올라가요." />
           </section>
 
           <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
@@ -143,7 +146,7 @@ export default function SocialPage() {
                   <ul className="space-y-3">
                     {g.list.map((p) => (
                       // 상태나 본문이 바뀌면 입력칸을 새 값으로 다시 연다.
-                      <PostCard key={`${p.id}-${p.status}-${p.text}-${p.linkPath}`} p={p} data={data} busy={busy} run={run} />
+                      <PostCard key={`${p.id}-${p.status}-${p.text}-${p.linkPath}-${p.publishOn}`} p={p} data={data} busy={busy} run={run} />
                     ))}
                   </ul>
                 )}
@@ -227,9 +230,27 @@ function LinkSelect({ value, paths, onChange }: { value: string; paths: string[]
   );
 }
 
+function DateSelect({ value, data, own, onChange }: { value: string; data: SocialOverview; own?: string; onChange: (v: string) => void }) {
+  const days = data.publishDays;
+  if (!days) return null;
+  // 다른 글이 맡은 날은 못 고른다. 지난 날짜는 다시 고르라고 그대로 보여 준다.
+  const taken = new Set(data.posts.filter((p) => p.id !== own && (p.status === 'draft' || p.status === 'approved')).map((p) => p.publishOn));
+  return (
+    <label className="flex items-center gap-2 text-xs text-gray-500">
+      올릴 날짜
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900">
+        <option value="">순서대로</option>
+        {value && !days.includes(value) && <option value={value}>{slot(value)} 지남</option>}
+        {days.map((d) => <option key={d} value={d} disabled={taken.has(d)}>{slot(d)}{taken.has(d) && ' 다른 글 있음'}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function Composer({ data, busy, run }: { data: SocialOverview; busy: string | null; run: Run }) {
   const [text, setText] = useState('');
   const [linkPath, setLinkPath] = useState('/');
+  const [on, setOn] = useState('');
   const n = Array.from(text.trim()).length;
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-4">
@@ -255,13 +276,17 @@ function Composer({ data, busy, run }: { data: SocialOverview; busy: string | nu
       />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <LinkSelect value={linkPath} paths={data.linkPaths} onChange={setLinkPath} />
+        <DateSelect value={on} data={data} onChange={setOn} />
         <span className={clsx('text-xs tabular-nums', n > MAX ? 'text-red-700' : 'text-gray-500')}>{n}/{MAX}</span>
         <button
           type="button"
           className={clsx(PRIMARY, 'ml-auto')}
           disabled={busy !== null || n === 0 || n > MAX}
           onClick={async () => {
-            if (await run('add', { text, linkPath }, () => '초안에 넣었어요.')) setText('');
+            if (await run('add', { text, linkPath, ...(on && { publishOn: on }) }, () => '초안에 넣었어요. 승인해야 올라가요.')) {
+              setText('');
+              setOn('');
+            }
           }}
         >
           초안에 넣기
@@ -274,12 +299,13 @@ function Composer({ data, busy, run }: { data: SocialOverview; busy: string | nu
 function PostCard({ p, data, busy, run }: { p: ThreadsPost; data: SocialOverview; busy: string | null; run: Run }) {
   const [text, setText] = useState(p.text);
   const [linkPath, setLinkPath] = useState(p.linkPath);
+  const [on, setOn] = useState(p.publishOn ?? '');
   const editable = p.status === 'draft' || p.status === 'approved' || p.status === 'failed';
-  const dirty = text !== p.text || linkPath !== p.linkPath;
+  const dirty = text !== p.text || linkPath !== p.linkPath || on !== (p.publishOn ?? '');
   const n = Array.from(text.trim()).length;
   const bad = n === 0 || n > MAX;
   const off = busy !== null;
-  const body = { id: p.id, text, linkPath };
+  const body = { id: p.id, text, linkPath, ...(on !== (p.publishOn ?? '') && { publishOn: on || null }) };
 
   const publish = async () => {
     const ask = p.maybePublished
@@ -298,6 +324,11 @@ function PostCard({ p, data, busy, run }: { p: ThreadsPost; data: SocialOverview
         </span>
         <span>{SOURCE_LABEL[p.source]}{p.sourceTitle && `: ${p.sourceTitle}`}</span>
         <span>{p.publishedAt ? `${day(p.publishedAt)}에 올림` : `${day(p.createdAt)}에 만듦`}</span>
+        {p.publishOn && (p.status === 'draft' || p.status === 'approved') && (
+          <span className={clsx('rounded px-2 py-0.5 font-semibold', data.publishDays?.includes(p.publishOn) ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900')}>
+            {slot(p.publishOn)}{data.publishDays?.includes(p.publishOn) ? (p.status === 'approved' ? ' 저녁에 올라가요' : ' · 승인하면 올라가요') : ' · 날짜가 지났어요'}
+          </span>
+        )}
         {p.permalink && (
           <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="font-semibold text-green-700 underline">스레드에서 보기</a>
         )}
@@ -331,6 +362,7 @@ function PostCard({ p, data, busy, run }: { p: ThreadsPost; data: SocialOverview
       {editable && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <LinkSelect value={linkPath} paths={[...new Set([...data.linkPaths, p.linkPath])]} onChange={setLinkPath} />
+          {p.status !== 'failed' && <DateSelect value={on} data={data} own={p.id} onChange={setOn} />}
           <span className={clsx('text-xs tabular-nums', bad ? 'text-red-700' : 'text-gray-500')}>{n}/{MAX}</span>
           <span className="grow" />
           {p.status === 'draft' && (

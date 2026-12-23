@@ -21,6 +21,7 @@ export interface ThreadsPost {
   linkPath: string;
   source: 'seed' | 'ai' | 'manual' | 'blog' | 'event';
   sourceTitle?: string | null;
+  publishOn?: string | null; // 올릴 날짜 YYYY-MM-DD(서울). 없으면 순서대로
   reply: string;
   warnings: string[];
   createdAt: number;
@@ -37,6 +38,7 @@ export interface SocialOverview {
   config: { autoPost: boolean; requireApproval: boolean };
   redirectUri: string;
   linkPaths: string[];
+  publishDays?: string[]; // 고를 수 있는 날
   posts: ThreadsPost[];
 }
 
