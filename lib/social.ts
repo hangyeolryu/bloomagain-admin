@@ -19,7 +19,8 @@ export interface ThreadsPost {
   status: PostStatus;
   text: string;
   linkPath: string;
-  source: 'seed' | 'ai' | 'manual';
+  source: 'seed' | 'ai' | 'manual' | 'blog' | 'event';
+  sourceTitle?: string | null;
   reply: string;
   warnings: string[];
   createdAt: number;

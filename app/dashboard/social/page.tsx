@@ -18,6 +18,9 @@ const PRIMARY = 'rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-wh
 const PLAIN = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:text-gray-400';
 
 const LINK_LABEL: Record<string, string> = { '/': '홈', '/gyeol': '결 테스트', '/dream': '꿈 이야기', '/blog': '블로그' };
+const SOURCE_LABEL: Record<ThreadsPost['source'], string> = {
+  seed: '넣어 둔 글', ai: 'AI가 쓴 글', manual: '직접 쓴 글', blog: '블로그 글로 AI가 씀', event: '서울 무료 전시로 AI가 씀',
+};
 const STATUS_LABEL: Record<string, string> = {
   draft: '초안', approved: '승인함', publishing: '올리는 중', published: '올라감', failed: '실패',
 };
@@ -106,7 +109,7 @@ export default function SocialPage() {
             <AccountCard platform="instagram" data={data} busy={busy} run={run}
               note="월·화·목·토 오전에 올라가요. 올릴 세트는 웹사이트 레포의 큐에 넣습니다." />
             <AccountCard platform="threads" data={data} busy={busy} run={run}
-              note="자동 게시를 켜면 수·금 저녁 8시 30분에 한 건씩 올라가요." />
+              note="자동 게시를 켜면 수·금 저녁 8시 30분에 한 건씩 올라가요. 수요일은 볼거리와 이야기, 금요일은 블로그 글이 먼저예요." />
           </section>
 
           <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
@@ -218,7 +221,7 @@ function LinkSelect({ value, paths, onChange }: { value: string; paths: string[]
     <label className="flex items-center gap-2 text-xs text-gray-500">
       첫 댓글 링크
       <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900">
-        {paths.map((p) => <option key={p} value={p}>{LINK_LABEL[p] ?? p}</option>)}
+        {paths.map((p) => <option key={p} value={p}>{LINK_LABEL[p] ?? '이 블로그 글'}</option>)}
       </select>
     </label>
   );
@@ -293,7 +296,7 @@ function PostCard({ p, data, busy, run }: { p: ThreadsPost; data: SocialOverview
         <span className={clsx('rounded px-2 py-0.5 font-semibold', p.status === 'failed' ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-700')}>
           {STATUS_LABEL[p.status]}
         </span>
-        <span>{p.source === 'ai' ? 'AI가 쓴 글' : p.source === 'seed' ? '넣어 둔 글' : '직접 쓴 글'}</span>
+        <span>{SOURCE_LABEL[p.source]}{p.sourceTitle && `: ${p.sourceTitle}`}</span>
         <span>{p.publishedAt ? `${day(p.publishedAt)}에 올림` : `${day(p.createdAt)}에 만듦`}</span>
         {p.permalink && (
           <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="font-semibold text-green-700 underline">스레드에서 보기</a>
@@ -327,7 +330,7 @@ function PostCard({ p, data, busy, run }: { p: ThreadsPost; data: SocialOverview
 
       {editable && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <LinkSelect value={linkPath} paths={data.linkPaths} onChange={setLinkPath} />
+          <LinkSelect value={linkPath} paths={[...new Set([...data.linkPaths, p.linkPath])]} onChange={setLinkPath} />
           <span className={clsx('text-xs tabular-nums', bad ? 'text-red-700' : 'text-gray-500')}>{n}/{MAX}</span>
           <span className="grow" />
           {p.status === 'draft' && (
