@@ -33,6 +33,7 @@ const navItems: NavItem[] = [
   { href: '/dashboard/signup-sources', label: '가입 유입', icon: '🧲', section: '유입·마케팅' },
   { href: '/dashboard/dream-report', label: '꿈 리포트', icon: '🌱', section: '유입·마케팅' },
   { href: '/dashboard/marketing', label: '마케팅 운영', icon: '📣', section: '유입·마케팅' },
+  { href: '/dashboard/social', label: '인스타·스레드', icon: '🧵', section: '유입·마케팅', permission: 'manageUsers' },
   { href: '/dashboard/onboarding', label: '온보딩 드롭오프', icon: '🪜', section: '유입·마케팅' },
   { href: '/dashboard/identity', label: 'NICE 본인확인', icon: '🪪', section: '유입·마케팅' },
   { href: '/dashboard/churn-surveys', label: '탈퇴 사유', icon: '🚪', section: '유입·마케팅' },
