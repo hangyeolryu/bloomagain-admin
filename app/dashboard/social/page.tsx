@@ -10,7 +10,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { useAuth } from '@/lib/auth-context';
 import {
   callSocial, errorText,
-  type Platform, type SocialOverview, type SocialResult, type ThreadsPost,
+  type PlanItem, type Platform, type SocialOverview, type SocialResult, type ThreadsPost,
 } from '@/lib/social';
 
 const MAX = 500;
@@ -108,6 +108,8 @@ export default function SocialPage() {
         !notice && <LoadingSpinner />
       ) : (
         <>
+          {data.plan && <Schedule plan={data.plan} autoPost={data.config.autoPost} />}
+
           <section className="grid gap-3 sm:grid-cols-2">
             <AccountCard platform="instagram" data={data} busy={busy} run={run}
               note="월·화·목·토 오전에 올라가요. 올릴 세트는 웹사이트 레포의 큐에 넣습니다." />
@@ -156,6 +158,60 @@ export default function SocialPage() {
         </>
       )}
     </div>
+  );
+}
+
+const PLAN_LABEL: Record<PlanItem['state'], string> = {
+  scheduled: '', published: '올라감', auto: '자동으로 만들어요', draft: '승인 전', empty: '비어 있음',
+};
+
+function Schedule({ plan, autoPost }: { plan: NonNullable<SocialOverview['plan']>; autoPost: boolean }) {
+  const [all, setAll] = useState(false);
+  const days = [...new Set(plan.items.map((x) => x.day))];
+  const shown = all ? days : days.slice(0, 10);
+  return (
+    <section className="rounded-xl border border-gray-200 bg-white p-4">
+      <h2 className="text-base font-bold text-gray-900">앞으로 올라갈 글</h2>
+      <p className="mt-0.5 text-xs leading-relaxed text-gray-500">
+        인스타는 오전, 스레드는 저녁 8시 30분에 올라가요. 월요일 아침마다 이번 주 일정을 알림으로 보내 드려요.
+      </p>
+      {plan.instagramError && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{plan.instagramError}</p>}
+      {!autoPost && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">스레드 자동 게시가 꺼져 있어서 스레드 글은 올라가지 않아요.</p>}
+      <ul className="mt-3 divide-y divide-gray-100">
+        {shown.map((d) => (
+          <li key={d} className="flex gap-3 py-2.5">
+            <span className="w-24 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-gray-900">{slot(d)}</span>
+            <ul className="min-w-0 flex-1 space-y-2">
+              {plan.items.filter((x) => x.day === d).map((x, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm">
+                  <span className={clsx('w-14 shrink-0 rounded px-1.5 py-0.5 text-center text-xs font-semibold', x.platform === 'instagram' ? 'bg-pink-50 text-pink-800' : 'bg-gray-100 text-gray-800')}>
+                    {x.platform === 'instagram' ? '인스타' : '스레드'}
+                  </span>
+                  {x.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={x.image} alt="" loading="lazy" className="h-12 w-10 shrink-0 rounded object-cover" />
+                  )}
+                  <span className="min-w-0 flex-1 break-words text-gray-900">
+                    {x.link ? <a href={x.link} target="_blank" rel="noopener noreferrer" className="underline">{x.title}</a> : x.title}
+                    {x.state === 'auto' && <span className="text-gray-600">서울 갈 곳</span>}
+                    {PLAN_LABEL[x.state] && (
+                      <span className={clsx('text-xs', x.title || x.state === 'auto' ? 'ml-1.5' : '', x.state === 'empty' || x.state === 'draft' ? 'font-semibold text-amber-800' : 'text-gray-500')}>
+                        {PLAN_LABEL[x.state]}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      {days.length > 10 && (
+        <button type="button" className={clsx(PLAIN, 'mt-3 w-full')} onClick={() => setAll(!all)}>
+          {all ? '접기' : '8주 치 모두 보기'}
+        </button>
+      )}
+    </section>
   );
 }
 

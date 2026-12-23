@@ -33,7 +33,18 @@ export interface ThreadsPost {
   replyError: string | null;
 }
 
+export interface PlanItem {
+  day: string; // YYYY-MM-DD(서울)
+  platform: Platform;
+  // auto=목요일에 서울 갈 곳을 자동으로 만든다, draft=날짜는 정했는데 승인 전, empty=올릴 것이 없다
+  state: 'scheduled' | 'published' | 'auto' | 'draft' | 'empty';
+  title?: string;
+  image?: string;
+  link?: string | null;
+}
+
 export interface SocialOverview {
+  plan?: { items: PlanItem[]; instagramError: string | null };
   accounts: Record<Platform, SocialAccount>;
   config: { autoPost: boolean; requireApproval: boolean };
   redirectUri: string;
