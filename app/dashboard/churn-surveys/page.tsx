@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Header from '@/components/layout/Header';
+import { ACQUISITION_CHANNEL_LABELS } from '@/lib/acquisition-channels';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 
 interface ChurnSurvey {
@@ -21,6 +22,8 @@ interface ChurnSurvey {
   detail?: string;
   // 확인 창의 "여기 오시는 분들이 뭘 하면 좋아하실까요?"에 적은 한 줄(자주 안 쓴다 사유).
   wish?: string;
+  // 온보딩 '어디서 알게 되셨어요?' 답. 앱 3.2.64+ 탈퇴분부터 실린다.
+  acquisitionChannel?: string;
   daysSinceSignup?: number | null;
   gender?: string | null;
   createdAt: Date | null;
@@ -76,6 +79,7 @@ export default function ChurnSurveysPage() {
           reasonLabel: (data.reasonLabel as string) ?? '기타',
           detail: data.detail as string | undefined,
           wish: data.wish as string | undefined,
+          acquisitionChannel: data.acquisitionChannel as string | undefined,
           daysSinceSignup: (data.daysSinceSignup as number | null) ?? null,
           gender: (data.gender as string | null) ?? null,
           createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
@@ -281,6 +285,8 @@ export default function ChurnSurveysPage() {
                       })()}
                       {s.createdAt ? s.createdAt.toLocaleString('ko-KR') : '—'}
                       {s.daysSinceSignup != null && ` · 가입 ${s.daysSinceSignup}일차`}
+                      {s.acquisitionChannel &&
+                        ` · ${ACQUISITION_CHANNEL_LABELS[s.acquisitionChannel] ?? s.acquisitionChannel}에서 오심`}
                     </p>
                   </div>
                 </div>
