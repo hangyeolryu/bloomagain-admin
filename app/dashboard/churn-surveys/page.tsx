@@ -19,6 +19,8 @@ interface ChurnSurvey {
   reason: string;
   reasonLabel: string;
   detail?: string;
+  // 확인 창의 "여기 오시는 분들이 뭘 하면 좋아하실까요?"에 적은 한 줄(자주 안 쓴다 사유).
+  wish?: string;
   daysSinceSignup?: number | null;
   gender?: string | null;
   createdAt: Date | null;
@@ -73,6 +75,7 @@ export default function ChurnSurveysPage() {
           reason: (data.reason as string) ?? 'other',
           reasonLabel: (data.reasonLabel as string) ?? '기타',
           detail: data.detail as string | undefined,
+          wish: data.wish as string | undefined,
           daysSinceSignup: (data.daysSinceSignup as number | null) ?? null,
           gender: (data.gender as string | null) ?? null,
           createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
@@ -261,6 +264,12 @@ export default function ChurnSurveysPage() {
                   </span>
                   <div className="flex-1 min-w-0">
                     {s.detail && <p className="text-gray-800">{s.detail}</p>}
+                    {s.wish && (
+                      <p className="text-gray-800">
+                        <span className="text-gray-500">있으면 좋을 것 · </span>
+                        {s.wish}
+                      </p>
+                    )}
                     <p className="text-xs text-gray-400 mt-0.5">
                       {(() => {
                         const g = genderKo(s.gender);
